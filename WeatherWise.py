@@ -40,6 +40,41 @@ def main():
     current_weather_code = current['weather_code']
     weather_description = get_weather_description(current_weather_code)
     print(f"Weather Condition: {weather_description}")
+    
+    
+    try:
+        daily_forecast_data = daily_forecast(weather_data["daily"])
+        
+    except KeyError:
+        print("Daily forecast data is not available.")
+        return
+    
+    print("\nFour-Day Forecast")
+    print("-------------------")
+    print(f"Date       | Weather Condition | High Temp | Low Temp | Precipitation")
+    print("---------------------------------------------------------------")
+    for day in daily_forecast_data:
+        print(
+            f"{day['date']} | {day['weather_description']} | "
+            f"High: {day['max_temp']}{unit_symbol} | "
+            f"Low: {day['min_temp']}{unit_symbol} | "
+            f"Precipitation: {day['precipitation']} mm"
+        )
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
 def get_weather_description(weather_code):
     weather_descriptions = {
@@ -125,7 +160,9 @@ def get_weather(latitude, longitude, unit):
         "longitude": longitude,
         "current": "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m",
         "temperature_unit": unit,
-        "timezone": "auto"
+        "timezone": "auto",
+        "forecast_days": 4,
+        "daily": "temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code"
     }
     
     weatherapiUrl = f"https://api.open-meteo.com/v1/forecast"
@@ -135,6 +172,27 @@ def get_weather(latitude, longitude, unit):
     
     return weather_data
      
+def daily_forecast(daily_data):
+    forecast = []
+
+    for i in range(len(daily_data["time"])):
+        date = daily_data["time"][i]
+        max_temp = daily_data["temperature_2m_max"][i]
+        min_temp = daily_data["temperature_2m_min"][i]
+        precipitation = daily_data["precipitation_sum"][i]
+        weather_code = daily_data["weather_code"][i]
+        weather_description = get_weather_description(weather_code)
+        
+        forecast.append({
+            "date": date,
+            "max_temp": max_temp,
+            "min_temp": min_temp,
+            "precipitation": precipitation,
+            "weather_description": weather_description,
+            "weather_code": weather_code
+        })
+
+    return forecast
 
 if __name__ == "__main__":
     main()
