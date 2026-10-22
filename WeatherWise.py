@@ -1,5 +1,12 @@
 import requests
 
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.traceback import bar
+
+console = Console()
+
 def main():
     location = input("Enter a city name(Country Optional): ")
     
@@ -29,17 +36,35 @@ def main():
     unit_symbol = "°C" if returned_unit == "celsius" else "°F"
     current = weather_data["current"]
     
-    print(f"\nWeather Information for {location_data['name']}, {location_data.get('country', 'Unknown Country')}:")  
-    print(f"Temperature: {current['temperature_2m']}{unit_symbol}")
-    print(f"Relative Humidity: {current['relative_humidity_2m']}%")
-    print(f"Feels Like: {current['apparent_temperature']}{unit_symbol}")
-    print(f"Wind Speed: {current['wind_speed_10m']} km/h")
-    print(f"Precipitation: {current['precipitation']} mm")
-    print(f"Day/Night: {'Day' if current['is_day'] == 1 else 'Night'}")
     
-    current_weather_code = current['weather_code']
+    current_weather_code = current["weather_code"]
     weather_description = get_weather_description(current_weather_code)
-    print(f"Weather Condition: {weather_description}")
+    current_weather_icon = get_weather_icon(current_weather_code)
+
+    location_name = (
+        f"{location_data['name']}, "
+        f"{location_data.get('country', 'Unknown Country')}"
+        )
+
+    weather_info = (
+        f"[bold cyan]Temperature:[/] {current['temperature_2m']}{unit_symbol}\n"
+        f"[bold cyan]Weather Condition:[/] {current_weather_icon} {weather_description}\n"
+        f"[bold cyan]Feels like:[/] {current['apparent_temperature']}{unit_symbol}\n"
+        f"[bold cyan]Humidity:[/] {current['relative_humidity_2m']}%\n"
+        f"[bold cyan]Wind:[/] {current['wind_speed_10m']} km/h\n"
+        f"[bold cyan]Precipitation:[/] {current['precipitation']} mm\n"
+        f"[bold cyan]Time of day:[/] {'Day' if current['is_day'] == 1 else 'Night'}"
+    )
+
+    console.print(
+        Panel(
+            weather_info,
+            title=f"[bold bright_blue]WeatherWise | {location_name}[/]",
+            border_style="bright_blue",
+            padding=(1, 2)
+        )
+    )
+
     
     
     try:
@@ -49,31 +74,26 @@ def main():
         print("Daily forecast data is not available.")
         return
     
-    print("\nFour-Day Forecast")
-    print("-------------------")
-    print(f"Date       | Weather Condition | High Temp | Low Temp | Precipitation")
-    print("---------------------------------------------------------------")
+    
+    table = Table(title="Four-Day Forecast", border_style="bright_blue")
+
+    table.add_column("Date", style="cyan")
+    table.add_column("Condition", style="white")
+    table.add_column("High", justify="right", style="red")
+    table.add_column("Low", justify="right", style="blue")
+    table.add_column("Precipitation", justify="right", style="green")
+
     for day in daily_forecast_data:
-        print(
-            f"{day['date']} | {day['weather_description']} | "
-            f"High: {day['max_temp']}{unit_symbol} | "
-            f"Low: {day['min_temp']}{unit_symbol} | "
-            f"Precipitation: {day['precipitation']} mm"
+        table.add_row(
+            day["date"],
+            f"{day['weather_icon']}  {day['weather_description']}",
+            f"{day['max_temp']}{unit_symbol}",
+            f"{day['min_temp']}{unit_symbol}",
+            f"{day['precipitation']} mm"
         )
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+    console.print(table)
+
     
 
 def get_weather_description(weather_code):
@@ -182,17 +202,49 @@ def daily_forecast(daily_data):
         precipitation = daily_data["precipitation_sum"][i]
         weather_code = daily_data["weather_code"][i]
         weather_description = get_weather_description(weather_code)
-        
+        weather_icon = get_weather_icon(weather_code)
+
         forecast.append({
             "date": date,
             "max_temp": max_temp,
             "min_temp": min_temp,
             "precipitation": precipitation,
             "weather_description": weather_description,
-            "weather_code": weather_code
+            "weather_code": weather_code,
+            "weather_icon": weather_icon,
         })
 
     return forecast
+
+def get_weather_icon(weather_code):
+    if weather_code == 0:
+        return "☀"
+    elif weather_code in (1, 2, 3):
+        return "☁"
+    elif weather_code in (45, 48):
+        return "≋"
+    elif weather_code in (51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82):
+        return "🌧"
+    elif weather_code in (71, 73, 75, 77, 85, 86):
+        return "❄"
+    elif weather_code in (95, 96, 99):
+        return "⛈"
+    else:
+        return "?"
+
+
+def display_temperature_graph(daily_forecast_data, unit_symbol):
+    lowest_temp = min(day["min_temp"] for day in daily_forecast_data)
+    highest_temp = max(day["max_temp"] for day in daily_forecast_data)
+
+    bar = []
+    
+    for day in daily_forecast_data:
+        min_temp = day["min_temp"]
+        max_temp = day["max_temp"]
+
+        diff = max_temp - min_temp
+        bar.append(diff)
 
 if __name__ == "__main__":
     main()
