@@ -1,9 +1,10 @@
 import requests
 
+
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
-from rich.traceback import bar
+
 
 console = Console()
 
@@ -16,9 +17,15 @@ def main():
         print(f"An error occurred while searching for the location: {e}")
         return
     
+    
+    if location_data == "cancelled":
+        print("Location selection cancelled.")
+        return
+
     if location_data is None:
         print("Location not found. Please check the spelling or try a different location.")
         return
+
     
     
     print("Select Temperature Unit:")
@@ -27,6 +34,10 @@ def main():
     unit_choice = input("Enter your choice (1 or 2): ").strip()
     returned_unit = input_validation(unit_choice)
     
+    if returned_unit is None:
+        print("Temperature selection cancelled.")
+    return
+
     try:
         weather_data = get_weather(location_data["latitude"], location_data["longitude"], returned_unit)
     except requests.RequestException as e:
@@ -64,6 +75,7 @@ def main():
             padding=(1, 2)
         )
     )
+    
 
     
     
@@ -128,17 +140,20 @@ def get_weather_description(weather_code):
     
     return weather_descriptions.get(weather_code, "Unknown weather condition")
     
-def input_validation(unit_choice):
-    
-    while unit_choice not in ['1', '2']:
-        print("Invalid choice. Please try again.")
-        unit_choice = input("Enter your choice (1 or 2): ").strip()
-    if unit_choice == '1':
-        unit = 'celsius'
-    elif unit_choice == '2':    
-        unit = 'fahrenheit'
 
-    return unit
+def input_validation(unit_choice):
+    while True:
+        if unit_choice == "q":
+            return None
+
+        if unit_choice == "1":
+            return "celsius"
+        elif unit_choice == "2":
+            return "fahrenheit"
+
+        print("Invalid choice. Enter 1 for Celsius, 2 for Fahrenheit, or 'q' to cancel.")
+        unit_choice = input("Your choice: ").strip().lower()
+
             
 def search_location(location):
     if not location.strip():
@@ -166,13 +181,23 @@ def search_location(location):
         
         for number, location in enumerate(locations, start=1):
             print(f"{number}. {location['name']}, {location.get('country', 'Unknown Country')},  {location.get('admin1', 'None')}")  
-        choice = input("Enter the number corresponding to your location: ")
-        while not choice.isdigit() or int(choice) < 1 or int(choice) > len(locations):
-            print("Invalid choice. Please try again.")
-            choice = input("Enter the number corresponding to your location: ")
-        selected_location = locations[int(choice) - 1]
         
-        return selected_location    
+        choice = input("Choose a location number, or enter 'q' to cancel: ").strip()
+
+        while True:
+            if choice.lower() == "q":
+                return "cancelled"
+
+            if choice.isdigit() and 1 <= int(choice) <= len(locations):
+                break
+
+            print(f"Invalid choice. Enter 1-{len(locations)}, or 'q' to cancel.")
+            choice = input("Your choice: ").strip()
+
+        selected_location = locations[int(choice) - 1]
+        return selected_location
+
+            
 
 def get_weather(latitude, longitude, unit):
     params = {
@@ -233,18 +258,7 @@ def get_weather_icon(weather_code):
         return "?"
 
 
-def display_temperature_graph(daily_forecast_data, unit_symbol):
-    lowest_temp = min(day["min_temp"] for day in daily_forecast_data)
-    highest_temp = max(day["max_temp"] for day in daily_forecast_data)
 
-    bar = []
-    
-    for day in daily_forecast_data:
-        min_temp = day["min_temp"]
-        max_temp = day["max_temp"]
-
-        diff = max_temp - min_temp
-        bar.append(diff)
 
 if __name__ == "__main__":
     main()
