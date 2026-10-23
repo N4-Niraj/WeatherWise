@@ -2,14 +2,15 @@ import requests
 
 
 from rich.console import Console
-from rich.panel import Panel
 from rich.table import Table
+from rich import box
+from datetime import datetime
 
 
 console = Console()
 
 def main():
-    location = input("Enter a city name(Country Optional): ")
+    location = input("  Location (city or town): ").strip()
     
     try:
         location_data = search_location(location)
@@ -28,15 +29,15 @@ def main():
 
     
     
-    print("Select Temperature Unit:")
-    print("1. Celsius")
-    print("2. Fahrenheit")
-    unit_choice = input("Enter your choice (1 or 2): ").strip()
+    console.print("\n[bold]Temperature unit[/]")
+    console.print("  [cyan]1[/]  Celsius (°C)")
+    console.print("  [cyan]2[/]  Fahrenheit (°F)")
+    unit_choice = input("  Choose [1/2, q to quit]: ").strip().lower()
     returned_unit = input_validation(unit_choice)
     
     if returned_unit is None:
         print("Temperature selection cancelled.")
-    return
+        return
 
     try:
         weather_data = get_weather(location_data["latitude"], location_data["longitude"], returned_unit)
@@ -58,23 +59,17 @@ def main():
         )
 
     weather_info = (
-        f"[bold cyan]Temperature:[/] {current['temperature_2m']}{unit_symbol}\n"
-        f"[bold cyan]Weather Condition:[/] {current_weather_icon} {weather_description}\n"
-        f"[bold cyan]Feels like:[/] {current['apparent_temperature']}{unit_symbol}\n"
-        f"[bold cyan]Humidity:[/] {current['relative_humidity_2m']}%\n"
-        f"[bold cyan]Wind:[/] {current['wind_speed_10m']} km/h\n"
-        f"[bold cyan]Precipitation:[/] {current['precipitation']} mm\n"
-        f"[bold cyan]Time of day:[/] {'Day' if current['is_day'] == 1 else 'Night'}"
+        f"[bold bright_white] {current['temperature_2m']}{unit_symbol}[/]  "
+        f"{current_weather_icon} {weather_description}\n"
+        f" [dim]Feels like {current['apparent_temperature']}{unit_symbol}[/]\n\n"
+        f"[cyan]Humidity[/]  {current['relative_humidity_2m']          }%    "
+        f"        [cyan]Wind[/]  {current['wind_speed_10m']} km/h\n"
+        f"[cyan]Precipitation[/]  {current['precipitation'] } mm    "
+        f"[cyan]Period[/]  {'Day' if current['is_day'] == 1 else 'Night'}"
     )
 
-    console.print(
-        Panel(
-            weather_info,
-            title=f"[bold bright_blue]WeatherWise | {location_name}[/]",
-            border_style="bright_blue",
-            padding=(1, 2)
-        )
-    )
+    console.print(f"\n[bold bright_white]WeatherWise[/]  [dim]│ {location_name}[/]\n")
+    console.print(weather_info)
     
 
     
@@ -87,24 +82,38 @@ def main():
         return
     
     
-    table = Table(title="Four-Day Forecast", border_style="bright_blue")
+    
+    table = Table(
+        title="Four-Day Forecast",
+        box=box.ROUNDED,
+        border_style="bright_blue",
+        padding=(0, 1),
+        expand=True
+    )
 
     table.add_column("Date", style="cyan")
-    table.add_column("Condition", style="white")
-    table.add_column("High", justify="right", style="red")
-    table.add_column("Low", justify="right", style="blue")
-    table.add_column("Precipitation", justify="right", style="green")
+    table.add_column("Condition")
+    table.add_column("High / Low", justify="right")
+    table.add_column("Rain", justify="right", style="green")
 
-    for day in daily_forecast_data:
+    for i, day in enumerate(daily_forecast_data):
+        date = day["date"]
+
+        if i == 0:
+            date = "Today"
+        else:
+            date = datetime.strptime(date, "%Y-%m-%d").strftime("%a, %d %b")
+
         table.add_row(
-            day["date"],
-            f"{day['weather_icon']}  {day['weather_description']}",
-            f"{day['max_temp']}{unit_symbol}",
-            f"{day['min_temp']}{unit_symbol}",
+            date,
+            f"{day['weather_icon']} {day['weather_description']}",
+            f"{day['max_temp']}{unit_symbol} / {day['min_temp']}{unit_symbol}",
             f"{day['precipitation']} mm"
         )
 
+    console.print("")
     console.print(table)
+
 
     
 
