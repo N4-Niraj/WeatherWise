@@ -1,11 +1,8 @@
 import requests
-
-
 from rich.console import Console
 from rich.table import Table
 from rich import box
 from datetime import datetime
-
 
 console = Console()
 
@@ -18,7 +15,6 @@ def main():
         print(f"An error occurred while searching for the location: {e}")
         return
     
-    
     if location_data == "cancelled":
         print("Location selection cancelled.")
         return
@@ -27,8 +23,6 @@ def main():
         print("Location not found. Please check the spelling or try a different location.")
         return
 
-    
-    
     console.print("\n[bold]Temperature unit[/]")
     console.print("  [cyan]1[/]  Celsius (°C)")
     console.print("  [cyan]2[/]  Fahrenheit (°F)")
@@ -70,10 +64,7 @@ def main():
 
     console.print(f"\n[bold bright_white]WeatherWise[/]  [dim]│ {location_name}[/]\n")
     console.print(weather_info)
-    
 
-    
-    
     try:
         daily_forecast_data = daily_forecast(weather_data["daily"])
         
@@ -114,9 +105,6 @@ def main():
     console.print("")
     console.print(table)
 
-
-    
-
 def get_weather_description(weather_code):
     weather_descriptions = {
         0: "Clear sky",
@@ -149,7 +137,6 @@ def get_weather_description(weather_code):
     
     return weather_descriptions.get(weather_code, "Unknown weather condition")
     
-
 def input_validation(unit_choice):
     while True:
         if unit_choice == "q":
@@ -163,7 +150,6 @@ def input_validation(unit_choice):
         print("Invalid choice. Enter 1 for Celsius, 2 for Fahrenheit, or 'q' to cancel.")
         unit_choice = input("Your choice: ").strip().lower()
 
-            
 def search_location(location):
     if not location.strip():
         return None
@@ -205,8 +191,6 @@ def search_location(location):
 
         selected_location = locations[int(choice) - 1]
         return selected_location
-
-            
 
 def get_weather(latitude, longitude, unit):
     params = {
@@ -265,9 +249,6 @@ def get_weather_icon(weather_code):
         return "⛈"
     else:
         return "?"
-
-
-
 
 if __name__ == "__main__":
     main()
