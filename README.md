@@ -1,6 +1,5 @@
 # WeatherWise
 
-#### Video Demo: https://youtu.be/mwVA0QlKr28
 
 #### Description
 
